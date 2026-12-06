@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: 2026/scripts/fetch-input DAY [YEAR]
+
+Downloads your personal Advent of Code input to YEAR/inputs/dayDD.txt.
+
+Set AOC_SESSION to the value of the `session` cookie from adventofcode.com
+before running this script. Do not commit that value.
+EOF
+}
+
+if [[ ${1:-} == "--help" || ${1:-} == "-h" ]]; then
+  usage
+  exit 0
+fi
+
+if [[ $# -lt 1 || $# -gt 2 ]]; then
+  usage >&2
+  exit 1
+fi
+
+day=$1
+year=${2:-$(date +%Y)}
+
+if ! [[ $day =~ ^[0-9]+$ ]] || (( day < 1 || day > 25 )); then
+  echo "DAY must be a number from 1 to 25." >&2
+  exit 1
+fi
+
+if ! [[ $year =~ ^[0-9]{4}$ ]]; then
+  echo "YEAR must be a four-digit year." >&2
+  exit 1
+fi
+
+if [[ -z ${AOC_SESSION:-} ]]; then
+  echo "AOC_SESSION is not set. See README.md for setup instructions." >&2
+  exit 1
+fi
+
+repository_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+output_dir="$repository_root/$year/inputs"
+output="$output_dir/day$(printf '%02d' "$day").txt"
+temporary_file=$(mktemp)
+trap 'rm -f "$temporary_file"' EXIT
+
+mkdir -p "$output_dir"
+
+curl \
+  --fail \
+  --silent \
+  --show-error \
+  --location \
+  --cookie "session=$AOC_SESSION" \
+  "https://adventofcode.com/$year/day/$day/input" \
+  --output "$temporary_file"
+
+if [[ ! -s $temporary_file ]]; then
+  echo "Advent of Code returned an empty input." >&2
+  exit 1
+fi
+
+mv "$temporary_file" "$output"
+trap - EXIT
+chmod 600 "$output"
+echo "Saved input to ${year}/inputs/day$(printf '%02d' "$day").txt"
