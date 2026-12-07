@@ -33,18 +33,19 @@ def part1(config, buttons)
 
   least
 end
+
 def part2_greedy(joltage, buttons)
   n = joltage.length
   presses = Array.new(buttons.length, 0)
-  
-  max_iterations = 100000  # Safety limit
+
+  max_iterations = 100_000 # Safety limit
   iterations = 0
-  last_reduced_btn = nil  # Track the last reduced button to avoid pressing it immediately
-  
+  last_reduced_btn = nil # Track the last reduced button to avoid pressing it immediately
+
   loop do
     iterations += 1
     break if iterations > max_iterations
-    
+
     # Calculate current joltage state
     curr = Array.new(n, 0)
     presses.each_with_index do |count, btn_idx|
@@ -52,15 +53,15 @@ def part2_greedy(joltage, buttons)
         buttons[btn_idx].each { |pos| curr[pos] += 1 }
       end
     end
-    
+
     puts "Iteration #{iterations}: curr=#{curr}, target=#{joltage}, presses=#{presses}"
-    
+
     # Check if we've reached the target
     break if curr == joltage
-    
+
     # Find positions that need adjustment
     diffs = curr.zip(joltage).map { |c, t| t - c }
-    
+
     # If any position is over the target, we need to reduce
     if diffs.any? { |d| d < 0 }
       # Find a button to reduce that affects an over-target position
@@ -79,25 +80,26 @@ def part2_greedy(joltage, buttons)
       # But skip the button we just reduced to avoid infinite loops
       best_btn = nil
       best_score = -1
-      
+
       buttons.each_with_index do |button, btn_idx|
         # Skip the button we just reduced
         next if btn_idx == last_reduced_btn
-        
+
         score = button.sum { |pos| diffs[pos] > 0 ? diffs[pos] : 0 }
         if score > best_score
           best_score = score
           best_btn = btn_idx
         end
       end
-      
+
       puts "  Best button: #{best_btn} with score #{best_score} (skipping #{last_reduced_btn})"
       break if best_btn.nil? || best_score == 0
+
       presses[best_btn] += 1
-      last_reduced_btn = nil  # Clear the flag after pressing a different button
+      last_reduced_btn = nil # Clear the flag after pressing a different button
     end
   end
-  
+
   puts "Final presses: #{presses}, total: #{presses.sum}"
   presses.sum
 end
